@@ -11,6 +11,9 @@ When I generated a readme for the first time then some of the context of my conv
 
 - initial constitution: generated while project was blank / just initiated. Did a great job actually at an initial pass using just the template and just the directory name. Updated after - only took about 20 credits.
 
+
+- After generating the plan, seems like a good approach. It chose the same modules I would have in as far as multer and zod. Today is 12/5 and it has been a few weeks since I have revisited this project but as far as I remember it has yet to ask me anything about a front end framework / library so lets see how this goes. I assume as speckit is concentrated on features rather than whole apps it's purposeful and adding only the minimal front end to communicate with the features.
+
 ---------- keeping below as generated for historical context
 
 # RAG System with Spec Kit

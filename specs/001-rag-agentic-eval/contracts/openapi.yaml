@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info:
+  title: Agentic RAG Evaluation API
+  version: 0.1.0
+  description: API contract for single-user upload, retrieval, generation, and evaluation workflows.
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+  /documents/upload:
+    post:
+      summary: Upload documents for indexing
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '202':
+          description: Upload accepted for processing
+  /documents/{documentId}/status:
+    get:
+      summary: Get document processing status
+      parameters:
+        - in: path
+          name: documentId
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status retrieved
+  /retrieval/query:
+    post:
+      summary: Run hybrid retrieval with threshold filtering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetrievalRequest'
+      responses:
+        '200':
+          description: Retrieval results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrievalResponse'
+  /generation/respond:
+    post:
+      summary: Generate response from retrieved context
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerationRequest'
+      responses:
+        '200':
+          description: Generated answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerationResponse'
+  /evaluation/run:
+    post:
+      summary: Run DeepEval metrics against an evaluation set
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvalRunRequest'
+      responses:
+        '200':
+          description: Evaluation completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvalRunResponse'
+components:
+  schemas:
+    RetrievalRequest:
+      type: object
+      required: [query, threshold]
+      properties:
+        query:
+          type: string
+        threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+        topK:
+          type: integer
+          minimum: 1
+          default: 5
+        lexicalWeight:
+          type: number
+          default: 0.5
+        semanticWeight:
+          type: number
+          default: 0.5
+    RetrievalResult:
+      type: object
+      properties:
+        chunkId:
+          type: string
+        score:
+          type: number
+        metadata:
+          type: object
+          additionalProperties: true
+    RetrievalResponse:
+      type: object
+      properties:
+        requestId:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetrievalResult'
+    GenerationRequest:
+      type: object
+      required: [query, developerRole, context]
+      properties:
+        query:
+          type: string
+        developerRole:
+          type: string
+        context:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetrievalResult'
+    GenerationResponse:
+      type: object
+      properties:
+        requestId:
+          type: string
+        answer:
+          type: string
+        citations:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        latencyMs:
+          type: number
+    EvalRunRequest:
+      type: object
+      required: [datasetPath, metrics]
+      properties:
+        datasetPath:
+          type: string
+        metrics:
+          type: array
+          items:
+            type: string
+            enum: [TestCase, AnswerRelevancy, ContextualRecall, Hallucination, Perception]
+    EvalMetricResult:
+      type: object
+      properties:
+        metric:
+          type: string
+        score:
+          type: number
+        passed:
+          type: boolean
+        details:
+          type: object
+          additionalProperties: true
+    EvalRunResponse:
+      type: object
+      properties:
+        runId:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EvalMetricResult'
